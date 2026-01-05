@@ -7,9 +7,11 @@ import {
   Copy,
   Check,
   MessageCircle,
+  AlertCircle,
 } from "lucide-react";
 import { personalInfo } from "../../data/personal";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
+import { sendEmail, validateEmailConfig } from "../../services/emailService";
 import Card from "../ui/Card";
 import Button from "../ui/Button";
 
@@ -23,6 +25,7 @@ export default function Contact() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [errors, setErrors] = useState({});
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -30,32 +33,96 @@ export default function Contact() {
       ...prev,
       [name]: value,
     }));
+
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.name.trim()) {
+      newErrors.name = "Name is required";
+    } else if (formData.name.trim().length < 2) {
+      newErrors.name = "Name must be at least 2 characters";
+    }
+
+    if (!formData.email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = "Please enter a valid email address";
+    }
+
+    if (!formData.message.trim()) {
+      newErrors.message = "Message is required";
+    } else if (formData.message.trim().length < 10) {
+      newErrors.message = "Message must be at least 10 characters";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
 
-    // Simulate form submission
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitStatus(null);
+
     try {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      setSubmitStatus("success");
-      setFormData({ name: "", email: "", message: "" });
+      // Check if EmailJS is configured
+      if (!validateEmailConfig()) {
+        throw new Error(
+          "Email service is not properly configured. Please contact me directly at mdjahedulislamjaved@gmail.com"
+        );
+      }
+
+      // Send email
+      const result = await sendEmail(formData);
+
+      if (result.success) {
+        setSubmitStatus("success");
+        setFormData({ name: "", email: "", message: "" });
+        setErrors({});
+      } else {
+        throw new Error(result.message);
+      }
     } catch (error) {
+      console.error("Form submission error:", error);
       setSubmitStatus("error");
+      setErrors({ submit: error.message });
     } finally {
       setIsSubmitting(false);
+      // Clear status after 5 seconds
       setTimeout(() => setSubmitStatus(null), 5000);
     }
   };
 
   const copyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(personalInfo.email);
+      await navigator.clipboard.writeText("mdjahedulislamjaved@gmail.com");
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 2000);
     } catch (err) {
       console.error("Failed to copy email:", err);
+      // Fallback for older browsers
+      const textArea = document.createElement("textarea");
+      textArea.value = "mdjahedulislamjaved@gmail.com";
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textArea);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
     }
   };
 
@@ -63,8 +130,8 @@ export default function Contact() {
     {
       icon: Mail,
       label: "Email Me",
-      value: personalInfo.email,
-      href: `mailto:${personalInfo.email}`,
+      value: "mdjahedulislamjaved@gmail.com",
+      href: `mailto:mdjahedulislamjaved@gmail.com`,
       action: copyEmail,
       actionIcon: copiedEmail ? Check : Copy,
       color: "text-blue-500",
@@ -225,7 +292,7 @@ export default function Contact() {
                     htmlFor="name"
                     className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
                   >
-                    Name
+                    Name *
                   </label>
                   <div className="relative">
                     <input
@@ -234,14 +301,23 @@ export default function Contact() {
                       name="name"
                       value={formData.name}
                       onChange={handleInputChange}
-                      required
-                      className="block w-full rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-3 pl-4 pr-10 transition-colors"
+                      className={`block w-full rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-3 pl-4 pr-10 transition-colors ${
+                        errors.name
+                          ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                          : ""
+                      }`}
                       placeholder="Your Name"
                     />
                     <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                       <Mail className="w-5 h-5 text-slate-400" />
                     </div>
                   </div>
+                  {errors.name && (
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
+                      <AlertCircle className="w-4 h-4" />
+                      {errors.name}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -249,7 +325,7 @@ export default function Contact() {
                     htmlFor="email"
                     className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
                   >
-                    Email
+                    Email *
                   </label>
                   <div className="relative">
                     <input
@@ -258,14 +334,23 @@ export default function Contact() {
                       name="email"
                       value={formData.email}
                       onChange={handleInputChange}
-                      required
-                      className="block w-full rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-3 pl-4 pr-10 transition-colors"
+                      className={`block w-full rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-3 pl-4 pr-10 transition-colors ${
+                        errors.email
+                          ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                          : ""
+                      }`}
                       placeholder="you@example.com"
                     />
                     <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                       <Mail className="w-5 h-5 text-slate-400" />
                     </div>
                   </div>
+                  {errors.email && (
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
+                      <AlertCircle className="w-4 h-4" />
+                      {errors.email}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -273,18 +358,27 @@ export default function Contact() {
                     htmlFor="message"
                     className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
                   >
-                    Message
+                    Message *
                   </label>
                   <textarea
                     id="message"
                     name="message"
                     value={formData.message}
                     onChange={handleInputChange}
-                    required
                     rows={4}
-                    className="block w-full rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-3 pl-4 transition-colors resize-none"
+                    className={`block w-full rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-3 pl-4 transition-colors resize-none ${
+                      errors.message
+                        ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                        : ""
+                    }`}
                     placeholder="How can I help you?"
                   />
+                  {errors.message && (
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
+                      <AlertCircle className="w-4 h-4" />
+                      {errors.message}
+                    </p>
+                  )}
                 </div>
 
                 <Button
@@ -313,16 +407,21 @@ export default function Contact() {
                       <p className="font-medium">Message sent successfully!</p>
                     </div>
                     <p className="text-sm text-green-600 dark:text-green-300 mt-1">
-                      Thank you for reaching out. I'll get back to you soon!
+                      Thank you for reaching out. I'll get back to you within
+                      24-48 hours!
                     </p>
                   </div>
                 )}
 
                 {submitStatus === "error" && (
                   <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
-                    <p className="text-red-800 dark:text-red-400 font-medium">
-                      Something went wrong. Please try again or contact me
-                      directly.
+                    <div className="flex items-center gap-2 text-red-800 dark:text-red-400 mb-2">
+                      <AlertCircle className="w-5 h-5" />
+                      <p className="font-medium">Failed to send message</p>
+                    </div>
+                    <p className="text-sm text-red-600 dark:text-red-400">
+                      {errors.submit ||
+                        "Something went wrong. Please try again or contact me directly at mdjahedulislamjaved@gmail.com"}
                     </p>
                   </div>
                 )}

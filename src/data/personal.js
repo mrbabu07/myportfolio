@@ -75,6 +75,6 @@ export const personalInfo = {
     github: "https://github.com/jahedul",
     linkedin: "https://linkedin.com/in/jahedul",
     twitter: "https://twitter.com/jahedul",
-    email: "contact@jahedul.dev",
+    email: "mdjahedulislamjaved@gmail.com",
   },
 };
