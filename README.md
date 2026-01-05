@@ -4,8 +4,10 @@ A modern, responsive portfolio website built with React, Vite, and Tailwind CSS.
 
 ## 🚀 Features
 
-- **Modern Design**: Clean, professional design with dark/light mode support
-- **Responsive**: Fully responsive design that works on all devices
+- **Professional Loading Screen**: Beautiful loading animation with your name and progress indicators
+- **Modern Design**: Clean, professional design with glassmorphism effects
+- **Dark/Light Mode**: Automatic system detection with manual toggle
+- **Responsive Design**: Fully responsive design that works on all devices
 - **Smooth Animations**: Framer Motion animations and custom CSS transitions
 - **TypeScript Ready**: Built with modern React patterns and TypeScript support
 - **SEO Optimized**: Meta tags and semantic HTML for better search engine visibility

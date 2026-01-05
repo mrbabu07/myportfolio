@@ -55,11 +55,7 @@
       radial-gradient(at 0% 50%, rgba(59, 130, 246, 0.2) 0px, transparent 50%),
       radial-gradient(at 80% 50%, rgba(236, 72, 153, 0.2) 0px, transparent 50%),
       radial-gradient(at 0% 100%, rgba(16, 185, 129, 0.2) 0px, transparent 50%),
-      radial-gradient(
-        at 80% 100%,
-        rgba(251, 146, 60, 0.2) 0px,
-        transparent 50%
-      );
+      radial-gradient(at 80% 100%, rgba(251, 146, 60, 0.2) 0px, transparent 50%);
   }
 
   /* Animated gradient border */
@@ -325,6 +321,28 @@
   from {
     opacity: 0;
     transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Shimmer effect for loading */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Slide up animation */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
   }
   to {
     opacity: 1;
@@ -694,4 +712,12 @@
   .no-print {
     display: none !important;
   }
+}
+/* Loading screen animations */
+.animate-shimmer {
+  animation: shimmer 2s infinite;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.8s ease-out forwards;
 }
